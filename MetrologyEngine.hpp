@@ -34,7 +34,7 @@ struct METROLOGY_API MeasurementResult {
 };
 
 struct METROLOGY_API Config {
-  int nRays = 100;
+  int nRays = 400;
   double refShaftLengthMm = 47.0;
   double refShaftDiamMm = 15.92;
   double aspectRatioTol = 0.20;

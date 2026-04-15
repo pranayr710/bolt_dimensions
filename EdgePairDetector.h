@@ -22,27 +22,32 @@ namespace EdgePairDetector {
 
         int firstIdx = -1;
         double maxMag1 = 0.0;
+        double firstGradVal = 0.0;
 
-        // 1. Find the FIRST strongest peak (TOP edge)
+        // 1. Find the FIRST strongest peak
         for (int i = 1; i < (int)gradient.size() - 1; ++i) {
             double absVal = std::abs(gradient[i]);
             if (absVal > std::abs(gradient[i - 1]) && absVal > std::abs(gradient[i + 1])) {
                 if (absVal > magnitudeThreshold && absVal > maxMag1) {
                     maxMag1 = absVal;
                     firstIdx = i;
+                    firstGradVal = gradient[i];
                 }
             }
         }
 
         if (firstIdx == -1) return {};
 
-        // 2. Search for the SECOND strongest peak AFTER the first one
+        // 2. Search for the SECOND strongest peak AFTER the first one with OPPOSITE polarity
         int secondIdx = -1;
         double maxMag2 = 0.0;
         int searchStart = firstIdx + minGap;
 
         for (int i = searchStart; i < (int)gradient.size() - 1; ++i) {
             double absVal = std::abs(gradient[i]);
+            // POLARITY CHECK: gradient[i] must have opposite sign of firstGradVal
+            if (gradient[i] * firstGradVal >= 0) continue; 
+
             if (absVal > std::abs(gradient[i - 1]) && absVal > std::abs(gradient[i + 1])) {
                 if (absVal > magnitudeThreshold && absVal > maxMag2) {
                     maxMag2 = absVal;

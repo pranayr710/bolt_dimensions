@@ -97,6 +97,28 @@ namespace MathUtils {
         return output;
     }
 
+    std::vector<double> generateGaussianKernel(double sigma, int size) {
+        if (size <= 0) return {};
+        if (sigma <= 0.0) sigma = EPSILON;
+
+        std::vector<double> kernel(size);
+        double sum = 0.0;
+        int halfSize = size / 2;
+
+        for (int i = 0; i < size; ++i) {
+            double x = static_cast<double>(i - halfSize);
+            kernel[i] = std::exp(-(x * x) / (2.0 * sigma * sigma));
+            sum += kernel[i];
+        }
+
+        // Normalize
+        if (sum > 0.0) {
+            for (double& v : kernel) v /= sum;
+        }
+
+        return kernel;
+    }
+
     std::vector<double> computeGradient(const std::vector<double>& signal) {
         const int n = static_cast<int>(signal.size());
         if (n < 2) {
@@ -176,16 +198,16 @@ namespace MathUtils {
 
     SubPixelResult fitEdgeModelERF(
         const std::vector<double>& profile,
-        int                        initialPeakIndex
+        int                        initialPeakIndex,
+        int                        winSize
     ) {
         const int n = static_cast<int>(profile.size());
-        if (n < 10) {
+        if (n < (winSize * 2)) {
             SubPixelResult res; res.valid = false; res.reason = "Profile too short";
             return res;
         }
 
-        // -- 1. ROI Selection (±10 px around peak) --
-        int winSize = 10;
+        // -- 1. ROI Selection (±winSize px around peak) --
         int start = std::max(0, initialPeakIndex - winSize);
         int end   = std::min(n - 1, initialPeakIndex + winSize);
         int numPts = end - start + 1;

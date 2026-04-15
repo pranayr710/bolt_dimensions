@@ -52,22 +52,30 @@ namespace HorizontalCaliper {
             result.rays.push_back({A, B});
 
             auto profile = MathUtils::extractProfile(img, A, B);
-            if (profile.size() < 40) continue; // Minimum length for stable detection
+            double sx = (double)img.cols / 1280.0;
+            double sy = (double)img.rows / 800.0;
 
-            std::vector<double> kernel(
-                MathUtils::DEFAULT_KERNEL, 
-                MathUtils::DEFAULT_KERNEL + MathUtils::DEFAULT_KERNEL_SIZE
-            );
+            if (profile.size() < static_cast<int>(40 * sx)) continue;
+
+            // ADAPTIVE SMOOTHING
+            std::vector<double> kernel;
+            if (img.cols >= 5000) {
+                kernel = MathUtils::generateGaussianKernel(3.0, 15);
+            } else {
+                kernel = MathUtils::generateGaussianKernel(1.0, 5);
+            }
+            
             auto smoothed = MathUtils::gaussianSmooth1D(profile, kernel);
             auto gradient = MathUtils::computeGradient(smoothed);
             
-            auto pair = EdgePairDetector::findEdgePairs(gradient, 2.0, 20); // Sensitive Threshold
+            auto pair = EdgePairDetector::findEdgePairs(gradient, 2.0, static_cast<int>(20 * sx));
             if (!pair.valid) continue;
 
             MathUtils::SubPixelResult resL, resR;
             if (method == MathUtils::SubpixelMethod::ERF_MODEL) {
-                resL = MathUtils::fitEdgeModelERF(profile, pair.firstIdx);
-                resR = MathUtils::fitEdgeModelERF(profile, pair.secondIdx);
+                int adaptiveWin = static_cast<int>(10.0 * std::max(sx, sy));
+                resL = MathUtils::fitEdgeModelERF(profile, pair.firstIdx, adaptiveWin);
+                resR = MathUtils::fitEdgeModelERF(profile, pair.secondIdx, adaptiveWin);
             } else {
                 resL = MathUtils::parabolicInterpolate(gradient, pair.firstIdx);
                 resR = MathUtils::parabolicInterpolate(gradient, pair.secondIdx);
@@ -79,8 +87,7 @@ namespace HorizontalCaliper {
             double x_right = roi.x + resR.position;
             double width = x_right - x_left;
 
-            // Width constraints (Diameter: 50 to 1200)
-            if (width < 50 || width > 1200) continue;
+            if (width < (50 * sx) || width > (1200 * sx)) continue;
 
             auto valL = FilterUtils::validateRay(gradient, pair.firstIdx, resL);
             auto valR = FilterUtils::validateRay(gradient, pair.secondIdx, resR);
@@ -93,14 +100,14 @@ namespace HorizontalCaliper {
             }
         }
 
-        // Apply Consistency Filter (Median check)
         result.leftPoints = FilterUtils::applyConsistencyFilter(result.leftUnfiltered);
         result.rightPoints = FilterUtils::applyConsistencyFilter(result.rightUnfiltered);
 
-        if (result.leftPoints.size() < 20 || result.rightPoints.size() < 20) return result;
+        if (result.leftPoints.size() < 40 || result.rightPoints.size() < 40) return result;
 
         GeometryFit::RANSACConfig cfg;
-        cfg.inlierTol = 2.0; cfg.maxIterations = 500;
+        double sx = (double)img.cols / 1280.0;
+        cfg.inlierTol = 1.5 * sx; cfg.maxIterations = 500;
 
         auto resL = GeometryFit::fitLineRANSAC(result.leftPoints, cfg);
         auto resR = GeometryFit::fitLineRANSAC(result.rightPoints, cfg);

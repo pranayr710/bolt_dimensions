@@ -61,6 +61,13 @@ namespace MathUtils {
     );
 
     /**
+     * @brief Generates a normalized 1D Gaussian kernel.
+     * @param sigma Standard deviation.
+     * @param size Kernel size (should be odd).
+     */
+    std::vector<double> generateGaussianKernel(double sigma, int size);
+
+    /**
      * @brief Central difference gradient (forward/backward at boundaries).
      */
     std::vector<double> computeGradient(const std::vector<double>& signal);
@@ -84,7 +91,8 @@ namespace MathUtils {
      */
     SubPixelResult fitEdgeModelERF(
         const std::vector<double>& profile,
-        int                        initialPeakIndex
+        int                        initialPeakIndex,
+        int                        winSize = 10
     );
 
     /**

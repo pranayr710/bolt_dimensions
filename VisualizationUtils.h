@@ -28,10 +28,12 @@ namespace VisualizationUtils {
         const cv::Mat&                      grayImg,
         const std::vector<Eigen::Vector2d>& allPoints,
         const std::vector<int>&             inlierIndices,
-        const GeometryFit::LineModel&      fittedLine,
+        const GeometryFit::LineModel&      fittedLine1,
+        const GeometryFit::LineModel&      fittedLine2,
         const std::vector<RayData>&         sampleRays,
-        const ValidationUtils::ValidationMetrics& metrics,
-        double                              meanPositionX
+        const cv::Rect&                     roi,
+        const cv::Scalar&                   tintColor,
+        const std::string&                  label
     );
 
     /**

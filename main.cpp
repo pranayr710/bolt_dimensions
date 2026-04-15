@@ -84,5 +84,15 @@ int main(int argc, char **argv) {
     std::cout << "[INFO] Pipeline time: " << ms << " ms\n";
   }
 
+  // Save diagnostic images if they were generated
+  if (!result.verticalDiagnostic.empty()) {
+    cv::imwrite("vertical_diag.png", result.verticalDiagnostic);
+    std::cout << "[INFO] Saved vertical diagnostic to: vertical_diag.png\n";
+  }
+  if (!result.horizontalDiagnostic.empty()) {
+    cv::imwrite("horizontal_diag.png", result.horizontalDiagnostic);
+    std::cout << "[INFO] Saved horizontal diagnostic to: horizontal_diag.png\n";
+  }
+
   return 0;
 }

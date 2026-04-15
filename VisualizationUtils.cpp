@@ -139,42 +139,52 @@ namespace VisualizationUtils {
         const cv::Mat&                      grayImg,
         const std::vector<Eigen::Vector2d>& allPoints,
         const std::vector<int>&             inlierIndices,
-        const GeometryFit::LineModel&      fittedLine,
+        const GeometryFit::LineModel&      fittedLine1,
+        const GeometryFit::LineModel&      fittedLine2,
         const std::vector<RayData>&         sampleRays,
-        const ValidationUtils::ValidationMetrics& metrics,
-        double                              meanX
+        const cv::Rect&                     roi,
+        const cv::Scalar&                   tintColor,
+        const std::string&                  label
     ) {
         cv::Mat display;
         cv::cvtColor(grayImg, display, cv::COLOR_GRAY2BGR);
 
-        // 1. Draw light-blue sample rays
-        drawSampleRays(display, sampleRays);
+        // 1. Draw ROI Tint
+        cv::Mat roiOverlay = display(roi).clone();
+        cv::Mat tint(roiOverlay.size(), CV_8UC3, tintColor);
+        cv::addWeighted(roiOverlay, 0.6, tint, 0.4, 0, roiOverlay);
+        roiOverlay.copyTo(display(roi));
+        cv::rectangle(display, roi, cv::Scalar(255, 255, 255), 2);
 
-        // 2. Draw mean reference line
-        drawMeanReferenceLine(display, meanX);
-
-        // 3. Draw deviation lines for inliers
-        drawMeasurementDeviation(display, allPoints, inlierIndices, fittedLine);
-
-        // 4. Draw fitted line
-        drawFittedLine(display, fittedLine);
-
-        // 5. Draw detected points (Inliers/Outliers)
-        drawInliersOutliers(display, allPoints, inlierIndices);
-
-        // 6. Draw Metrics Overlay — DISABLED to match reference (no text)
-        /*
-        double minX = 9999.0, maxX = -9999.0;
-        for (int idx : inlierIndices) {
-            if (idx >= 0 && idx < (int)allPoints.size()) {
-                double x = allPoints[idx].x();
-                if (x < minX) minX = x;
-                if (x > maxX) maxX = x;
-            }
+        // 2. Draw Sample Rays (Thin lines)
+        for (const auto& ray : sampleRays) {
+            cv::line(display, ray.A, ray.B, tintColor + cv::Scalar(50, 50, 50), 1, cv::LINE_AA);
         }
-        double variation = (inlierIndices.empty()) ? 0.0 : (maxX - minX) / 2.0;
-        drawMetricsOverlay(display, metrics, static_cast<int>(inlierIndices.size()), meanX, variation);
-        */
+
+        // 3. Draw Fitted Lines (Green and Yellow)
+        auto drawLongLine = [&](const GeometryFit::LineModel& line, const cv::Scalar& color) {
+            if (!line.valid) return;
+            cv::Point2f p1(static_cast<float>(line.point.x() - 5000 * line.direction.x()), 
+                           static_cast<float>(line.point.y() - 5000 * line.direction.y()));
+            cv::Point2f p2(static_cast<float>(line.point.x() + 5000 * line.direction.x()), 
+                           static_cast<float>(line.point.y() + 5000 * line.direction.y()));
+            cv::line(display, p1, p2, color, 3, cv::LINE_AA);
+        };
+        drawLongLine(fittedLine1, cv::Scalar(0, 255, 0));      // Green
+        drawLongLine(fittedLine2, cv::Scalar(0, 255, 255));    // Yellow
+
+        // 4. Draw edge points (Red/Blue)
+        for (size_t i = 0; i < allPoints.size(); ++i) {
+            cv::Point2f p(static_cast<float>(allPoints[i].x()), 
+                         static_cast<float>(allPoints[i].y()));
+            // Colors from reference: Blue for one side, Red for another
+            cv::Scalar color = (i % 2 == 0) ? cv::Scalar(255, 0, 0) : cv::Scalar(0, 0, 255);
+            cv::circle(display, p, 3, color, -1, cv::LINE_AA);
+        }
+
+        // 5. Large Label Text
+        cv::putText(display, label, cv::Point(50, 100), 
+                    cv::FONT_HERSHEY_SIMPLEX, 2.5, tintColor, 5, cv::LINE_AA);
 
         return display;
     }
