@@ -23,6 +23,7 @@ endif()
 # -- Dependencies --
 find_package(OpenCV 4.5 REQUIRED)
 find_package(Eigen3 CONFIG REQUIRED)
+include_directories(/usr/include/eigen3)
 
 # -- Metrology Library --
 add_library(bolt_metrology

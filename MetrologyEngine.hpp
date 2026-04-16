@@ -23,6 +23,10 @@ struct METROLOGY_API MeasurementResult {
   bool valid = false;
   double diameterMm = 0.0;
   double lengthMm = 0.0;
+  double hexAfMm = 0.0;
+  double shoulderDiamMm = 0.0;
+  double shoulderLengthMm = 0.0;
+  double headAngleDeg = 0.0;
   double scaleX = 0.0;
   double scaleY = 0.0;
   double perspectiveBias = 0.0;
@@ -31,12 +35,18 @@ struct METROLOGY_API MeasurementResult {
   // Diagnostic images (optional, useful for overlay)
   cv::Mat verticalDiagnostic;
   cv::Mat horizontalDiagnostic;
+  cv::Mat hexDiagnostic;
+  cv::Mat shoulderDiagnostic;
+  cv::Rect hexDiagnosticROI;
+  cv::Rect shoulderDiagnosticROI;
 };
 
 struct METROLOGY_API Config {
   int nRays = 400;
   double refShaftLengthMm = 47.0;
   double refShaftDiamMm = 15.92;
+  double refHexAfMm = 22.0;
+  double refShoulderDiamMm = 21.50; // Nominal shoulder Ø
   double aspectRatioTol = 0.20;
   bool generateDiagnostics = true;
   MathUtils::SubpixelMethod subpixelMethod = MathUtils::SubpixelMethod::ERF_MODEL;

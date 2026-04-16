@@ -135,6 +135,48 @@ namespace VisualizationUtils {
 
     // -- Main Functions ----------------------------------------------------
 
+    void drawDimensionArrow(
+        cv::Mat& display,
+        const cv::Point2f& p1,
+        const cv::Point2f& p2,
+        const cv::Scalar& color,
+        const std::string& text
+    ) {
+        // Draw the main line
+        cv::line(display, p1, p2, color, 2, cv::LINE_AA);
+
+        // Calculate direction and perpendicular vectors
+        cv::Point2f dir = p2 - p1;
+        float len = static_cast<float>(cv::norm(dir));
+        if (len < 5.0f) return;
+        dir /= len;
+        cv::Point2f perp(-dir.y, dir.x);
+
+        float arrowSize = 15.0f;
+        auto drawArrowHead = [&](const cv::Point2f& tip, const cv::Point2f& d) {
+            cv::Point2f side1 = tip - d * arrowSize + perp * (arrowSize * 0.5f);
+            cv::Point2f side2 = tip - d * arrowSize - perp * (arrowSize * 0.5f);
+            std::vector<cv::Point> pts = {tip, side1, side2};
+            cv::fillConvexPoly(display, pts, color, cv::LINE_AA);
+        };
+
+        drawArrowHead(p1, -dir);
+        drawArrowHead(p2, dir);
+
+        // Draw Text Background
+        cv::Point2f mid = (p1 + p2) * 0.5f;
+        int baseline = 0;
+        cv::Size textSize = cv::getTextSize(text, cv::FONT_HERSHEY_SIMPLEX, 0.8, 2, &baseline);
+        cv::Rect textRect(mid.x - textSize.width / 2 - 5, mid.y - textSize.height / 2 - 5, textSize.width + 10, textSize.height + 10);
+        
+        cv::Mat roi = display(textRect & cv::Rect(0, 0, display.cols, display.rows));
+        cv::Mat black(roi.size(), CV_8UC3, cv::Scalar(0, 0, 0));
+        cv::addWeighted(roi, 0.3, black, 0.7, 0, roi);
+        
+        cv::putText(display, text, cv::Point(mid.x - textSize.width / 2, mid.y + textSize.height / 2),
+                    cv::FONT_HERSHEY_SIMPLEX, 0.8, color, 2, cv::LINE_AA);
+    }
+
     cv::Mat renderDiagnostics(
         const cv::Mat&                      grayImg,
         const std::vector<Eigen::Vector2d>& allPoints,
@@ -144,47 +186,63 @@ namespace VisualizationUtils {
         const std::vector<RayData>&         sampleRays,
         const cv::Rect&                     roi,
         const cv::Scalar&                   tintColor,
-        const std::string&                  label
+        const std::string&                  label,
+        double                              measurementMm
     ) {
         cv::Mat display;
-        cv::cvtColor(grayImg, display, cv::COLOR_GRAY2BGR);
+        if (grayImg.channels() == 1)
+            cv::cvtColor(grayImg, display, cv::COLOR_GRAY2BGR);
+        else
+            grayImg.copyTo(display);
 
-        // 1. Draw ROI Tint
-        cv::Mat roiOverlay = display(roi).clone();
-        cv::Mat tint(roiOverlay.size(), CV_8UC3, tintColor);
-        cv::addWeighted(roiOverlay, 0.6, tint, 0.4, 0, roiOverlay);
-        roiOverlay.copyTo(display(roi));
-        cv::rectangle(display, roi, cv::Scalar(255, 255, 255), 2);
+        // 1. Draw ROI boundaries explicitly (High Contrast)
+        cv::rectangle(display, roi, cv::Scalar(255, 255, 255), 3);
+        cv::rectangle(display, roi, tintColor, 1);
 
-        // 2. Draw Sample Rays (Thin lines)
+        // 2. Draw Sample Rays (Subtle)
         for (const auto& ray : sampleRays) {
-            cv::line(display, ray.A, ray.B, tintColor + cv::Scalar(50, 50, 50), 1, cv::LINE_AA);
+            cv::line(display, ray.A, ray.B, cv::Scalar(100, 100, 100), 1, cv::LINE_4);
         }
 
-        // 3. Draw Fitted Lines (Green and Yellow)
-        auto drawLongLine = [&](const GeometryFit::LineModel& line, const cv::Scalar& color) {
+        // 3. Draw Fitted Lines (Bold)
+        auto drawBoldLine = [&](const GeometryFit::LineModel& line, const cv::Scalar& color) {
             if (!line.valid) return;
             cv::Point2f p1(static_cast<float>(line.point.x() - 5000 * line.direction.x()), 
                            static_cast<float>(line.point.y() - 5000 * line.direction.y()));
             cv::Point2f p2(static_cast<float>(line.point.x() + 5000 * line.direction.x()), 
                            static_cast<float>(line.point.y() + 5000 * line.direction.y()));
-            cv::line(display, p1, p2, color, 3, cv::LINE_AA);
+            cv::line(display, p1, p2, color, 4, cv::LINE_AA);
+            cv::line(display, p1, p2, cv::Scalar(255, 255, 255), 1, cv::LINE_AA);
         };
-        drawLongLine(fittedLine1, cv::Scalar(0, 255, 0));      // Green
-        drawLongLine(fittedLine2, cv::Scalar(0, 255, 255));    // Yellow
+        drawBoldLine(fittedLine1, cv::Scalar(0, 255, 0));      // Primary: Green
+        drawBoldLine(fittedLine2, cv::Scalar(0, 255, 255));    // Secondary: Yellow
 
-        // 4. Draw edge points (Red/Blue)
+        // 4. Draw edge points
         for (size_t i = 0; i < allPoints.size(); ++i) {
-            cv::Point2f p(static_cast<float>(allPoints[i].x()), 
-                         static_cast<float>(allPoints[i].y()));
-            // Colors from reference: Blue for one side, Red for another
+            cv::Point2f p(static_cast<float>(allPoints[i].x()), static_cast<float>(allPoints[i].y()));
             cv::Scalar color = (i % 2 == 0) ? cv::Scalar(255, 0, 0) : cv::Scalar(0, 0, 255);
-            cv::circle(display, p, 3, color, -1, cv::LINE_AA);
+            cv::circle(display, p, 4, color, -1, cv::LINE_AA);
         }
 
-        // 5. Large Label Text
-        cv::putText(display, label, cv::Point(50, 100), 
-                    cv::FONT_HERSHEY_SIMPLEX, 2.5, tintColor, 5, cv::LINE_AA);
+        // 5. Draw Dimension Arrow & Measurement
+        if (fittedLine1.valid && fittedLine2.valid) {
+            cv::Point2f pMid1(static_cast<float>(fittedLine1.point.x()), static_cast<float>(fittedLine1.point.y()));
+            // Project pMid1 onto fittedLine2 along normal
+            Eigen::Vector2d normal1(-fittedLine1.direction.y(), fittedLine1.direction.x());
+            double dist = (fittedLine2.point - fittedLine1.point).dot(normal1);
+            cv::Point2f pMid2 = pMid1 + cv::Point2f(static_cast<float>(normal1.x() * dist), 
+                                                 static_cast<float>(normal1.y() * dist));
+            
+            std::stringstream ss;
+            ss << label;
+            if (measurementMm > 0) ss << ": " << std::fixed << std::setprecision(4) << measurementMm << " mm";
+            
+            drawDimensionArrow(display, pMid1, pMid2, cv::Scalar(255, 255, 255), ss.str());
+        } else {
+            // Background label
+            cv::putText(display, label, cv::Point(roi.x + 10, roi.y + 50), 
+                        cv::FONT_HERSHEY_SIMPLEX, 1.5, tintColor, 3, cv::LINE_AA);
+        }
 
         return display;
     }
@@ -201,7 +259,7 @@ namespace VisualizationUtils {
         for (const auto& p : inliers) center += p;
         center /= static_cast<double>(inliers.size());
 
-        int cropSize = 50; // pixels in original image
+        int cropSize = 150; // Larger crop for better context
         int x = std::clamp(static_cast<int>(center.x()) - cropSize / 2, 0, displayImg.cols - cropSize);
         int y = std::clamp(static_cast<int>(center.y()) - cropSize / 2, 0, displayImg.rows - cropSize);
 
@@ -210,9 +268,9 @@ namespace VisualizationUtils {
         cv::resize(roi, zoomed, cv::Size(), zoomFactor, zoomFactor, cv::INTER_NEAREST);
 
         // Add border and label
-        cv::rectangle(zoomed, cv::Point(0, 0), cv::Point(zoomed.cols - 1, zoomed.rows - 1), cv::Scalar(255, 255, 255), 2);
-        cv::putText(zoomed, "Zoom x" + std::to_string(zoomFactor), cv::Point(10, 30), 
-                    cv::FONT_HERSHEY_SIMPLEX, 0.7, cv::Scalar(255, 255, 255), 2, cv::LINE_AA);
+        cv::rectangle(zoomed, cv::Point(0, 0), cv::Point(zoomed.cols - 1, zoomed.rows - 1), cv::Scalar(255, 255, 255), 4);
+        cv::putText(zoomed, "High-Res Zoom (Shaft/Shoulder)", cv::Point(20, 40), 
+                    cv::FONT_HERSHEY_SIMPLEX, 1.0, cv::Scalar(255, 255, 255), 2, cv::LINE_AA);
 
         return zoomed;
     }

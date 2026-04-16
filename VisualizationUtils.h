@@ -24,6 +24,20 @@ namespace VisualizationUtils {
      * @brief The primary entry point for the visualization layer.
      * @details Renders all diagnostics and returns a BGR image.
      */
+    /**
+     * @brief Renders a high-visibility diagnostic view.
+     * @param grayImg Original gray image.
+     * @param allPoints Detected edge points.
+     * @param inlierIndices Indices of inliers from robust fitting.
+     * @param fittedLine1 First boundary line.
+     * @param fittedLine2 Second boundary line.
+     * @param sampleRays Scan lines used.
+     * @param roi Region of Interest.
+     * @param tintColor Color for the ROI overlay.
+     * @param label Dimension name (e.g., "Hex A/F", "Shoulder").
+     * @param measurementMm The measured value to display (optional, <= 0 to hide).
+     * @return Annotated BGR image.
+     */
     cv::Mat renderDiagnostics(
         const cv::Mat&                      grayImg,
         const std::vector<Eigen::Vector2d>& allPoints,
@@ -33,7 +47,19 @@ namespace VisualizationUtils {
         const std::vector<RayData>&         sampleRays,
         const cv::Rect&                     roi,
         const cv::Scalar&                   tintColor,
-        const std::string&                  label
+        const std::string&                  label,
+        double                              measurementMm = -1.0
+    );
+
+    /**
+     * @brief Draws a dimension line with arrows between two parallel lines.
+     */
+    void drawDimensionArrow(
+        cv::Mat& display,
+        const cv::Point2f& p1,
+        const cv::Point2f& p2,
+        const cv::Scalar& color,
+        const std::string& text
     );
 
     /**
