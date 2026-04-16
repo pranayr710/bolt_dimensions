@@ -71,6 +71,18 @@ namespace VisualizationUtils {
         int                                 zoomFactor = 5
     );
 
+    /**
+     * @brief Renders the sequence of bolt landmarks (P1-P7) for verification.
+     */
+    cv::Mat renderLandmarks(
+        const cv::Mat& img,
+        const double p1,
+        const double p2,
+        const double p4,
+        const double p5,
+        const double p7
+    );
+
 } // namespace VisualizationUtils
 
 #endif // VISUALIZATION_UTILS_H

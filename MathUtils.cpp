@@ -29,7 +29,8 @@ namespace MathUtils {
             throw std::invalid_argument("Requires CV_8UC1 grayscale image");
         }
         if (A == B) {
-            throw std::invalid_argument("Zero-length ray from A to B");
+            std::cerr << "[WARN] Zero-length ray at (" << A.x << "," << A.y << ") - Skipping.\n";
+            return {};
         }
 
         // INTERNAL BOUNDS CLAMP (safety net)
@@ -233,7 +234,8 @@ namespace MathUtils {
         const double SQRT_2   = std::sqrt(2.0);
 
         // -- 3. Iterative Optimization (Gauss-Newton) --
-        int maxIters = 10;
+        int maxIters = 30;
+        double prevRMSE = 1e10;
         for (int iter = 0; iter < maxIters; ++iter) {
             Eigen::Matrix4d JtJ = Eigen::Matrix4d::Zero();
             Eigen::Vector4d Jtr = Eigen::Vector4d::Zero();
@@ -241,7 +243,7 @@ namespace MathUtils {
             double currentRMSE = 0.0;
             mu = p[0]; sigma = p[1]; A = p[2]; B = p[3];
 
-            if (sigma < 0.1) sigma = 0.1; // Guard against collapse
+            if (sigma < 0.05) sigma = 0.05; // Tightened guard
 
             for (int i = start; i <= end; ++i) {
                 double x = static_cast<double>(i);
@@ -262,13 +264,15 @@ namespace MathUtils {
                 Jtr += grad * r;
             }
 
-            // Regularization (Levenberg-Marquardt light)
-            JtJ += Eigen::Matrix4d::Identity() * 1e-4;
+            // Regularization
+            JtJ += Eigen::Matrix4d::Identity() * 1e-6;
 
             Eigen::Vector4d dp = JtJ.ldlt().solve(Jtr);
             p += dp;
 
-            if (dp.norm() < 1e-5) break;
+            double rmse = std::sqrt(currentRMSE / numPts);
+            if (dp.norm() < 1e-9 || std::abs(prevRMSE - rmse) < 1e-10) break;
+            prevRMSE = rmse;
         }
 
         // -- 4. Final Validation --

@@ -16,7 +16,6 @@
 #endif
 
 #include "MathUtils.h"
-
 namespace metrology {
 
 struct METROLOGY_API MeasurementResult {
@@ -27,7 +26,10 @@ struct METROLOGY_API MeasurementResult {
   double shoulderDiamMm = 0.0;
   double shoulderLengthMm = 0.0;
   double headAngleDeg = 0.0;
-  double scaleX = 0.0;
+  double threadLengthMm = 0.0;
+  double shankLengthMm = 0.0;
+ 
+   double scaleX = 0.0;
   double scaleY = 0.0;
   double perspectiveBias = 0.0;
   std::string errorMessage;

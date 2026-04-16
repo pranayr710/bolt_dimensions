@@ -275,4 +275,32 @@ namespace VisualizationUtils {
         return zoomed;
     }
 
+    cv::Mat renderLandmarks(
+        const cv::Mat& img,
+        const double p1,
+        const double p2,
+        const double p4,
+        const double p5,
+        const double p7
+    ) {
+        cv::Mat display;
+        if (img.channels() == 1) cv::cvtColor(img, display, cv::COLOR_GRAY2BGR);
+        else display = img.clone();
+
+        auto drawP = [&](double x, const std::string& label, const cv::Scalar& color) {
+            if (x < 0 || x >= display.cols) return;
+            cv::line(display, cv::Point((int)x, 0), cv::Point((int)x, display.rows-1), color, 4);
+            cv::putText(display, label, cv::Point((int)x + 10, 100), cv::FONT_HERSHEY_SIMPLEX, 2.5, color, 5);
+            cv::putText(display, "(" + std::to_string((int)x) + ")", cv::Point((int)x + 10, 180), cv::FONT_HERSHEY_SIMPLEX, 1.8, color, 3);
+        };
+
+        drawP(p1, "P1: Start", cv::Scalar(0, 255, 255));      // Yellow
+        drawP(p2, "P2: Thrd End", cv::Scalar(255, 0, 255));  // Magenta
+        drawP(p4, "P4: Shk End", cv::Scalar(0, 255, 0));     // Green
+        drawP(p5, "P5: Head Start", cv::Scalar(255, 255, 0)); // Cyan
+        drawP(p7, "P7: End", cv::Scalar(0, 0, 255));        // Red
+
+        return display;
+    }
+
 } // namespace VisualizationUtils

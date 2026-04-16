@@ -99,10 +99,14 @@ int main(int argc, char **argv) {
       std::cout << "[DEBUG] Length: " << result.lengthMm << " mm\n";
       std::cout << "[DEBUG] Diameter: " << result.diameterMm << " mm\n";
       std::cout << "[DEBUG] Hex A/F: " << result.hexAfMm << " mm" << std::endl;
-      std::cout << "[DEBUG] Shoulder Ø: " << result.shoulderDiamMm << " mm" << std::endl;
-      std::cout << "[DEBUG] Shoulder Len: " << result.shoulderLengthMm << " mm" << std::endl;
-      std::cout << "[DEBUG] Head Angle: " << result.headAngleDeg << " deg" << std::endl;
-      std::cout << "[RESULT] =============================================" << std::endl;
+      std::cout << "[DEBUG] Shoulder Ø: " << result.shoulderDiamMm << " mm"
+                << std::endl;
+      std::cout << "[DEBUG] Shoulder Len: " << result.shoulderLengthMm << " mm"
+                << std::endl;
+      std::cout << "[DEBUG] Head Angle: " << result.headAngleDeg << " deg"
+                << std::endl;
+      std::cout << "[RESULT] ============================================="
+                << std::endl;
       std::cout << "[INFO] Pipeline time: " << ms << " ms\n";
     }
     std::cout << "[RESULT] =============================================\n";
