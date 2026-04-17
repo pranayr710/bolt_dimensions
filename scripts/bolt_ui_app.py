@@ -8,7 +8,9 @@ import socketserver
 from io import BytesIO
 
 # --- REUSABLE ANALYSIS LOGIC ---
-def process_bolt_image(img_path, output_folder):
+def process_bolt_image(img_path, original_filename, output_root):
+    case_name = os.path.splitext(original_filename)[0]
+    output_folder = os.path.join(output_root, case_name)
     if not os.path.exists(output_folder): os.makedirs(output_folder)
     
     # 1. Extract Boundary
@@ -118,14 +120,23 @@ def process_bolt_image(img_path, output_folder):
         cv2.line(canvas_dense, (p, 0), (p, 3672), (0, 100, 255), 4)
         cv2.putText(canvas_dense, f"P{i+1}", (p+10, 1000+(i%3)*500), cv2.FONT_HERSHEY_SIMPLEX, 2.5, (0, 100, 255), 6)
 
+    # --- Overlays on Original Image ---
+    canvas_orig = img.copy()
+    draw_dim(canvas_orig, p1, p2, 3300, f"Thread: {thread_mm:.2f}mm", (0, 255, 0))
+    draw_dim(canvas_orig, p3, p4, 3550, f"Shank: {shank_mm:.2f}mm", (0, 255, 255))
+    draw_dim(canvas_orig, p1, p7, 300, f"Total: {total_mm:.2f}mm", (200, 200, 200))
+    for i, p in enumerate(major_pts):
+        cv2.line(canvas_orig, (p, 0), (p, 3672), (0, 100, 255), 4)
+        cv2.putText(canvas_orig, f"P{i+1}", (p+10, 1000+(i%3)*500), cv2.FONT_HERSHEY_SIMPLEX, 2.5, (0, 100, 255), 6)
+
     # Save
-    sig_path = os.path.join(output_folder, "signal.jpg")
-    seg_path = os.path.join(output_folder, "segmented.jpg")
-    cv2.imwrite(sig_path, canvas_sig)
-    cv2.imwrite(seg_path, cv2.resize(canvas_dense, (0,0), fx=0.2, fy=0.2))
+    cv2.imwrite(os.path.join(output_folder, "signal.jpg"), canvas_sig)
+    cv2.imwrite(os.path.join(output_folder, "segmented.jpg"), cv2.resize(canvas_dense, (0,0), fx=0.2, fy=0.2))
+    cv2.imwrite(os.path.join(output_folder, "overlaid_original.jpg"), cv2.resize(canvas_orig, (0,0), fx=0.2, fy=0.2))
     
     return {
         "status": "success",
+        "case_name": case_name,
         "thread_mm": round(thread_mm, 2),
         "shank_mm": round(shank_mm, 2),
         "total_mm": round(total_mm, 2)
@@ -139,11 +150,10 @@ class BoltHandler(http.server.SimpleHTTPRequestHandler):
             self.send_header('Content-type', 'text/html')
             self.end_headers()
             self.wfile.write(HTML_CONTENT.encode())
-        elif self.path.startswith('/output/'):
-            # Manual serving for output files
-            clean_path = self.path.split('?')[0]
-            filename = clean_path.split('/')[-1]
-            filepath = os.path.abspath(os.path.join(os.path.dirname(__file__), 'output', filename))
+        elif '/output/' in self.path:
+            # Handle deep paths like /output/Pic_.../signal.jpg
+            clean_path = self.path.split('?')[0].partition('/output/')[-1]
+            filepath = os.path.abspath(os.path.join(os.path.dirname(__file__), 'output', clean_path))
             print(f"Serving output: {filepath}")
             if os.path.exists(filepath):
                 self.send_response(200)
@@ -164,10 +174,11 @@ class BoltHandler(http.server.SimpleHTTPRequestHandler):
             
             # Decode image from base64
             img_data = base64.b64decode(data['image'].split(',')[1])
+            filename = data.get('filename', 'unknown_bolt.png')
             temp_path = os.path.join(os.path.dirname(__file__), 'temp_upload.png')
             with open(temp_path, 'wb') as f: f.write(img_data)
             
-            result = process_bolt_image(temp_path, os.path.join(os.path.dirname(__file__), 'output'))
+            result = process_bolt_image(temp_path, filename, os.path.join(os.path.dirname(__file__), 'output'))
             
             self.send_response(200)
             self.send_header('Content-type', 'application/json')
@@ -190,8 +201,8 @@ HTML_CONTENT = """
 <body class="min-h-screen p-8 bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-slate-900 via-slate-900 to-black">
     <div class="max-w-6xl mx-auto">
         <header class="flex justify-between items-center mb-12">
-            <h1 class="text-3xl font-bold text-cyan-400">⚡ BOLT ANALYTICS PROTO</h1>
-            <span class="text-xs text-slate-500 font-mono">STDLIB_SERVER_V1.0</span>
+            <h1 class="text-3xl font-bold text-cyan-400">BOLT ANALYTICS PROTO</h1>
+            <span class="text-xs text-slate-500 font-mono">STDLIB_SERVER_V1.4</span>
         </header>
 
         <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
@@ -207,12 +218,14 @@ HTML_CONTENT = """
 
             <div class="md:col-span-2 space-y-8">
                 <div id="results" class="hidden space-y-8">
-                    <div class="grid grid-cols-2 gap-4">
-                        <div class="glass p-4 rounded-2xl"><p class="text-xs text-slate-500">THREAD</p><p class="text-2xl font-bold" id="resT">--</p></div>
-                        <div class="glass p-4 rounded-2xl"><p class="text-xs text-slate-500">SHANK</p><p class="text-2xl font-bold" id="resS">--</p></div>
+                    <div class="grid grid-cols-3 gap-4">
+                        <div class="glass p-4 rounded-2xl text-center"><p class="text-[10px] text-slate-500 uppercase tracking-widest mb-1">Thread</p><p class="text-xl font-bold" id="resT">--</p></div>
+                        <div class="glass p-4 rounded-2xl text-center"><p class="text-[10px] text-slate-500 uppercase tracking-widest mb-1">Shank</p><p class="text-xl font-bold" id="resS">--</p></div>
+                        <div class="glass p-4 rounded-2xl text-center"><p class="text-[10px] text-slate-500 uppercase tracking-widest mb-1">Overall</p><p class="text-xl font-bold text-cyan-400" id="resTot">--</p></div>
                     </div>
-                    <div class="glass p-4 rounded-2xl"><p class="mb-2 text-xs text-slate-500">SEGMENTATION</p><img id="imgSeg" class="w-full rounded-lg"></div>
-                    <div class="glass p-4 rounded-2xl"><p class="mb-2 text-xs text-slate-500">SIGNAL</p><img id="imgSig" class="w-full rounded-lg"></div>
+                    <div class="glass p-4 rounded-2xl"><p class="mb-2 text-[10px] text-slate-500 uppercase tracking-widest font-bold text-cyan-400 flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-cyan-400"></span> Original Overlaid</p><img id="imgOrig" class="w-full rounded-lg"></div>
+                    <div class="glass p-4 rounded-2xl"><p class="mb-2 text-[10px] text-slate-500 uppercase tracking-widest font-bold text-cyan-400 flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-slate-500"></span> Segmentation Map</p><img id="imgSeg" class="w-full rounded-lg"></div>
+                    <div class="glass p-4 rounded-2xl"><p class="mb-2 text-[10px] text-slate-500 uppercase tracking-widest font-bold text-cyan-400 flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-green-500"></span> Signal Variation</p><img id="imgSig" class="w-full rounded-lg"></div>
                 </div>
                 <div id="empty" class="glass h-64 rounded-3xl flex items-center justify-center text-slate-700 italic border-dashed border-2 border-slate-800">
                     Awaiting image upload...
@@ -242,14 +255,17 @@ HTML_CONTENT = """
                 try {
                     const res = await fetch('/analyze', {
                         method: 'POST',
-                        body: JSON.stringify({ image: e.target.result })
+                        body: JSON.stringify({ image: e.target.result, filename: file.name })
                     });
                     const d = await res.json();
                     if(d.status === "success") {
+                        const base = "/output/" + d.case_name + "/";
                         document.getElementById('resT').innerText = d.thread_mm + " mm";
                         document.getElementById('resS').innerText = d.shank_mm + " mm";
-                        document.getElementById('imgSeg').src = "/output/segmented.jpg?t=" + Date.now();
-                        document.getElementById('imgSig').src = "/output/signal.jpg?t=" + Date.now();
+                        document.getElementById('resTot').innerText = d.total_mm + " mm";
+                        document.getElementById('imgOrig').src = base + "overlaid_original.jpg?t=" + Date.now();
+                        document.getElementById('imgSeg').src = base + "segmented.jpg?t=" + Date.now();
+                        document.getElementById('imgSig').src = base + "signal.jpg?t=" + Date.now();
                         document.getElementById('empty').classList.add('hidden');
                         document.getElementById('results').classList.remove('hidden');
                     } else {
