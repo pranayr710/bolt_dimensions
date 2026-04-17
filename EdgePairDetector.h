@@ -20,46 +20,26 @@ namespace EdgePairDetector {
     ) {
         if (gradient.size() < static_cast<size_t>(minGap)) return {};
 
-        int firstIdx = -1;
-        double maxMag1 = 0.0;
-        double firstGradVal = 0.0;
+        int posIdx = -1, negIdx = -1;
+        double maxPos = 0.0, maxNeg = 0.0;
 
-        // 1. Find the FIRST strongest peak
         for (int i = 1; i < (int)gradient.size() - 1; ++i) {
-            double absVal = std::abs(gradient[i]);
-            if (absVal > std::abs(gradient[i - 1]) && absVal > std::abs(gradient[i + 1])) {
-                if (absVal > magnitudeThreshold && absVal > maxMag1) {
-                    maxMag1 = absVal;
-                    firstIdx = i;
-                    firstGradVal = gradient[i];
-                }
-            }
-        }
+            if (std::abs(gradient[i]) < magnitudeThreshold) continue;
+            if (std::abs(gradient[i]) < std::abs(gradient[i-1]) || std::abs(gradient[i]) < std::abs(gradient[i+1])) continue;
 
-        if (firstIdx == -1) return {};
-
-        // 2. Search for the SECOND strongest peak AFTER the first one with OPPOSITE polarity
-        int secondIdx = -1;
-        double maxMag2 = 0.0;
-        int searchStart = firstIdx + minGap;
-
-        for (int i = searchStart; i < (int)gradient.size() - 1; ++i) {
-            double absVal = std::abs(gradient[i]);
-            // POLARITY CHECK: gradient[i] must have opposite sign of firstGradVal
-            if (gradient[i] * firstGradVal >= 0) continue; 
-
-            if (absVal > std::abs(gradient[i - 1]) && absVal > std::abs(gradient[i + 1])) {
-                if (absVal > magnitudeThreshold && absVal > maxMag2) {
-                    maxMag2 = absVal;
-                    secondIdx = i;
-                }
+            if (gradient[i] > maxPos) {
+                maxPos = gradient[i];
+                posIdx = i;
+            } else if (gradient[i] < maxNeg) {
+                maxNeg = gradient[i];
+                negIdx = i;
             }
         }
 
         EdgePair result;
-        if (secondIdx != -1) {
-            result.firstIdx = firstIdx;
-            result.secondIdx = secondIdx;
+        if (posIdx != -1 && negIdx != -1 && std::abs(posIdx - negIdx) >= minGap) {
+            result.firstIdx = std::min(posIdx, negIdx);
+            result.secondIdx = std::max(posIdx, negIdx);
             result.valid = true;
         }
 

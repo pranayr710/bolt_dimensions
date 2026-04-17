@@ -105,6 +105,8 @@ namespace MathUtils {
         int       profileLength
     );
 
+    double calculateMedianDiameter(const std::vector<Eigen::Vector2d>& top, const std::vector<Eigen::Vector2d>& bottom);
+
 } // namespace MathUtils
 
 #endif // MATH_UTILS_H

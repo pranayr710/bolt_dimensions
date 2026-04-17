@@ -61,23 +61,27 @@ int main(int argc, char **argv) {
     std::cout << "{\"valid\": " << (result.valid ? "true" : "false")
               << ", \"length_mm\": " << std::fixed << std::setprecision(4)
               << result.lengthMm << ", \"diameter_mm\": " << result.diameterMm
+              << ", \"thread_length_mm\": " << result.threadLengthMm
+              << ", \"shank_length_mm\": " << result.shankLengthMm
+              << ", \"head_length_mm\": " << result.headLengthMm
+              << ", \"pilot_length_mm\": " << result.pilotLengthMm
               << ", \"scale_x\": " << result.scaleX
               << ", \"scale_y\": " << result.scaleY
               << ", \"perspective_bias\": " << result.perspectiveBias
               << ", \"errorMessage\": \"" << result.errorMessage << "\"}\n";
   } else {
-    std::cout
-        << "\n[RESULT] ============= INDUSTRIAL MEASUREMENT =============\n";
-    if (result.valid) {
-      std::cout << "[RESULT] Horizontal Length : " << std::fixed
-                << std::setprecision(2) << result.lengthMm << " mm\n";
-      std::cout << "[RESULT] Vertical Diameter : " << std::fixed
-                << std::setprecision(2) << result.diameterMm << " mm\n";
-      std::cout << "[RESULT] Scale X (length)  : " << std::fixed
-                << std::setprecision(5) << result.scaleX << " mm/px\n";
-      std::cout << "[RESULT] Scale Y (diam)    : " << std::fixed
-                << std::setprecision(5) << result.scaleY << " mm/px\n";
-    } else {
+    std::cout << "[INFO] Status              : " << (result.valid ? "PASS" : "FAIL") << "\n";
+    std::cout << "[RESULT] Total Length (P1-P7) : " << std::fixed << std::setprecision(3) << result.lengthMm << " mm\n";
+    std::cout << "[RESULT] Thread Length (P1-P2): " << std::fixed << std::setprecision(3) << result.threadLengthMm << " mm\n";
+    std::cout << "[RESULT] Shank Length (P3-P4) : " << std::fixed << std::setprecision(3) << result.shankLengthMm << " mm\n";
+    std::cout << "[RESULT] Head Length (P5-P7)  : " << std::fixed << std::setprecision(3) << result.headLengthMm << " mm\n";
+    std::cout << "[RESULT] Hex A/F (Across Flats): " << std::fixed << std::setprecision(3) << result.hexAfMm << " mm\n";
+    std::cout << "[RESULT] Head Angle (Degrees)  : " << std::fixed << std::setprecision(3) << result.headAngleDeg << " deg\n";
+    std::cout << "[RESULT] Core Diameter         : " << std::fixed << std::setprecision(3) << result.diameterMm << " mm\n";
+    std::cout << "[RESULT] Scale X (Horizontal)  : " << std::fixed << std::setprecision(6) << result.scaleX << " mm/px\n";
+    std::cout << "[RESULT] Scale Y (Vertical)    : " << std::fixed << std::setprecision(6) << result.scaleY << " mm/px\n";
+    
+    if (!result.valid) {
       std::cout << "[ERROR] " << result.errorMessage << "\n";
     }
     std::cout << "[RESULT] =============================================\n";

@@ -316,4 +316,16 @@ namespace MathUtils {
         };
     }
 
+double calculateMedianDiameter(const std::vector<Eigen::Vector2d>& top, const std::vector<Eigen::Vector2d>& bottom) {
+    if (top.empty() || bottom.empty()) return 0.0;
+    std::vector<double> diffs;
+    size_t n = std::min(top.size(), bottom.size());
+    for (size_t i = 0; i < n; ++i) {
+        diffs.push_back(std::abs(bottom[i].y() - top[i].y()));
+    }
+    if (diffs.empty()) return 0.0;
+    std::sort(diffs.begin(), diffs.end());
+    return diffs[diffs.size() / 2];
+}
+
 } // namespace MathUtils
