@@ -37,7 +37,8 @@ def extract_bolt_boundary(img_path, output_json_dir, output_viz_dir):
         points.append({"x": int(pt[0][0]), "y": int(pt[0][1])})
         
     # 6. Save JSON
-    base_name = os.path.basename(img_path).replace(".bmp", "")
+    # Get base name without any extension
+    base_name = os.path.splitext(os.path.basename(img_path))[0]
     json_path = os.path.join(output_json_dir, f"{base_name}_boundary.json")
     with open(json_path, 'w') as f:
         json.dump(points, f)
@@ -57,18 +58,28 @@ def extract_bolt_boundary(img_path, output_json_dir, output_viz_dir):
     print(f"Processed {base_name}: {len(points)} points. Saved to {json_path}")
 
 if __name__ == "__main__":
-    script_dir = os.path.dirname(os.path.abspath(__file__))
-    base_dir = os.path.dirname(script_dir)
-    
-    img_dir = os.path.join(base_dir, "testcases")
-    json_dir = os.path.join(base_dir, "output_boundaries")
-    viz_dir = os.path.join(base_dir, "output_analysis", "boundary_visualizations")
+    # Target the new outputs folder
+    img_dir = "/Users/pradhumnarahatkar/aqc/latest/bolt_dimensions_bkp/20_April_2026/outputs"
+    json_dir = os.path.join(img_dir, "json_boundaries")
+    viz_dir = os.path.join(img_dir, "viz_boundaries")
     
     if not os.path.exists(json_dir): os.makedirs(json_dir)
     if not os.path.exists(viz_dir): os.makedirs(viz_dir)
     
-    img_files = glob.glob(os.path.join(img_dir, "*.bmp"))
-    print(f"Found {len(img_files)} images in {img_dir}")
+    # Search for both BMP and PNG (cropped images are often PNG)
+    img_files = []
+    for ext in ['*.bmp', '*.png']:
+        img_files.extend(glob.glob(os.path.join(img_dir, ext)))
+        
+    print(f"🚀 Found {len(img_files)} images in {img_dir}")
     
     for img_p in sorted(img_files):
+        # Handle extension stripping dynamically
+        base_name = os.path.basename(img_p)
+        for ext in ['.bmp', '.png', '.jpg']:
+            base_name = base_name.replace(ext, "")
+            
+        print(f"Processing: {base_name}...")
         extract_bolt_boundary(img_p, json_dir, viz_dir)
+    
+    print(f"\n✨ Extraction complete. Results in {img_dir}")

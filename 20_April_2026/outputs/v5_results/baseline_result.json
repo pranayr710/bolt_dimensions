@@ -1,0 +1,18 @@
+{
+  "timestamp": "2026-04-21T13:19:43.454412",
+  "scene": "_baseline",
+  "match_score": 100.0,
+  "raw_score": 100.0,
+  "detail": {
+    "ssim": 1.0,
+    "fidelity": 1.0,
+    "edges": 1.0,
+    "psnr": 100.0
+  },
+  "geometric": {
+    "angle": 0,
+    "tx": -6.301027280796198e-16,
+    "ty": 3.521134949829433e-15,
+    "inliers": 115
+  }
+}

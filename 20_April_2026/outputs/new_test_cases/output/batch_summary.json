@@ -1,0 +1,14 @@
+[
+  {
+    "image": "260418_190756_0000001309_HEAD-A_NG",
+    "rotation_deg": 90.0077,
+    "translation_x": 1305.8519,
+    "translation_y": -390.8031,
+    "scale": 0.999892,
+    "inlier_count": 323,
+    "inlier_ratio": 91.24,
+    "ncc_verification": 99.99,
+    "match_score": 95.61,
+    "matched_at_scale": 1.0
+  }
+]

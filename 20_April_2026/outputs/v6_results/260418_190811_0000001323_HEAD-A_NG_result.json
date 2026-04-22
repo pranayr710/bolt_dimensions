@@ -1,0 +1,18 @@
+{
+  "timestamp": "2026-04-21T13:25:52.828407",
+  "scene": "260418_190811_0000001323_HEAD-A_NG",
+  "match_score": 74.96,
+  "raw_score": 74.9631,
+  "detail": {
+    "ssim": 0.8771,
+    "fidelity": 0.9146,
+    "edges": 0.4084,
+    "psnr": 16.47
+  },
+  "geometric": {
+    "angle": 0,
+    "tx": 632.5,
+    "ty": 352.5,
+    "inliers": 0
+  }
+}

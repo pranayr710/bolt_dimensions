@@ -1,0 +1,21 @@
+{
+  "timestamp": "2026-04-21T13:12:42.582406",
+  "scene": "260418_190808_0000001320_HEAD-A_NG_R140_TX-75_TY50",
+  "match_score": 82.2,
+  "raw_score": 82.2,
+  "good_pixel_pct": 91.59,
+  "rms_score_pct": 81.56,
+  "ssim_pct": 45.7,
+  "diff_threshold": 30,
+  "diff_p50": 1.0,
+  "diff_p75": 2.0,
+  "diff_p90": 11.0,
+  "diff_p95": 167.0,
+  "diff_mean": 14.0,
+  "diff_rms": 47.0,
+  "inliers": 0,
+  "ncc_align": 74.3,
+  "angle": 142,
+  "tx": 1200.4611835801404,
+  "ty": 2213.032159466901
+}

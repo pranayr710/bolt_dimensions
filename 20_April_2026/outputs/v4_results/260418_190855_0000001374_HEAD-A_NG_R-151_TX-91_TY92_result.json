@@ -1,0 +1,21 @@
+{
+  "timestamp": "2026-04-21T13:14:18.225773",
+  "scene": "260418_190855_0000001374_HEAD-A_NG_R-151_TX-91_TY92",
+  "match_score": 83.82,
+  "raw_score": 83.82,
+  "good_pixel_pct": 93.89,
+  "rms_score_pct": 85.46,
+  "ssim_pct": 40.8,
+  "diff_threshold": 30,
+  "diff_p50": 1.0,
+  "diff_p75": 2.0,
+  "diff_p90": 5.0,
+  "diff_p95": 62.0,
+  "diff_mean": 9.6,
+  "diff_rms": 37.1,
+  "inliers": 0,
+  "ncc_align": 79.37,
+  "angle": 208,
+  "tx": 1840.0391025728786,
+  "ty": 1957.1308865385777
+}

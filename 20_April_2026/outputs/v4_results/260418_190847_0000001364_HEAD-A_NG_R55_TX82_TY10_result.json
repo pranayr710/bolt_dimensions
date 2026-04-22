@@ -1,0 +1,21 @@
+{
+  "timestamp": "2026-04-21T13:13:57.756917",
+  "scene": "260418_190847_0000001364_HEAD-A_NG_R55_TX82_TY10",
+  "match_score": 79.82,
+  "raw_score": 79.82,
+  "good_pixel_pct": 91.05,
+  "rms_score_pct": 80.44,
+  "ssim_pct": 33.87,
+  "diff_threshold": 30,
+  "diff_p50": 1.0,
+  "diff_p75": 2.0,
+  "diff_p90": 14.0,
+  "diff_p95": 181.0,
+  "diff_mean": 15.4,
+  "diff_rms": 49.9,
+  "inliers": 0,
+  "ncc_align": 75.65,
+  "angle": 54,
+  "tx": 717.5000000000002,
+  "ty": 1345.900513196205
+}
