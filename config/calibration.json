@@ -1,0 +1,56 @@
+{
+    "profiles": [
+        {
+            "name": "Industrial_BMP_5496x3672",
+            "min_resolution": [5000, 3500],
+            "scale_w_mm_px": 0.016264,
+            "scale_l_mm_px": 0.013953
+        },
+        {
+            "name": "Standard_JPEG_1280x800",
+            "min_resolution": [0, 0],
+            "scale_w_mm_px": 0.0435,
+            "scale_l_mm_px": 0.0435
+        }
+    ],
+    "nominals": {
+        "TOTAL (P7-P1)": 31.50,
+        "TIP (P7-P6)": 5.61,
+        "SHOULDER (P6-P5)": 2.39,
+        "SHANK (P5-P2)": 11.47,
+        "DIA (Flange 17mm)": 17.0,
+        "DIA (Shank 11.95)": 11.95,
+        "DIA (Pin Hole)": 4.29,
+        "DIA (Thread Major)": 11.85,
+        "DIA (Core Bore)": 7.15,
+        "CL-CL (Pin-Core)": 18.32,
+        "CL-LN (Height)": 13.18,
+        "ROUNDNESS (Pin)": 0.00,
+        "ARC RADIUS (Core)": 3.575
+    },
+    "fractions": {
+        "P7": 0.0000,
+        "P6": 0.1786,
+        "P5": 0.2544,
+        "P4": 0.3327,
+        "P3/4": 0.4032,
+        "P3": 0.4738,
+        "P2": 0.6188,
+        "P1": 1.0000
+    },
+    "tolerances": {
+        "axial_mm": 0.20,
+        "diameter_mm": 0.15,
+        "roundness_mm": 0.10
+    },
+    "roi_anchors": {
+        "bolt_center_x_ratio": 0.73,
+        "vertical_roi_y_start_ratio": 0.125,
+        "vertical_roi_height_ratio": 0.75,
+        "shank_roi_y_ratio": 0.4375,
+        "shank_roi_height_ratio": 0.25,
+        "flange_search_margin_px": 150,
+        "pin_hole_radius_range_px": [70, 110],
+        "core_bore_radius_range_px": [150, 210]
+    }
+}

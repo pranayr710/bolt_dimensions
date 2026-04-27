@@ -1,0 +1,14 @@
+260418_190749_0000001306_HEAD-A_NG.bmp: PASS
+260418_190753_0000001307_HEAD-A_NG.bmp: PASS
+260418_190754_0000001308_HEAD-A_NG.bmp: PASS
+260418_190800_0000001312_HEAD-A_NG.bmp: FAIL (Fails: DIA (Flange 17mm), DIA (Thread Major), DIA (Pin Hole), DIA (Core Bore), CL-CL (Pin-Core))
+260418_190852_0000001370_HEAD-A_NG.bmp: PASS
+260418_190852_0000001371_HEAD-A_NG.bmp: PASS
+crash_test_black.bmp: FAIL (Fails: )
+sim_solid_no_hole.bmp: FAIL (Fails: TIP (P7-P6), DIA (Flange 17mm), DIA (Thread Major))
+stress_long.bmp: FAIL (Fails: )
+testcase_required.bmp: FAIL (Fails: TIP (P7-P6), DIA (Flange 17mm), DIA (Thread Major))
+v92_solid_no_hole.bmp: FAIL (Fails: TIP (P7-P6), DIA (Flange 17mm), DIA (Thread Major))
+v95_STRICT_fail.bmp: FAIL (Fails: TIP (P7-P6), DIA (Flange 17mm), DIA (Thread Major))
+v96_SOLID_fail.bmp: FAIL (Fails: TIP (P7-P6), DIA (Flange 17mm), DIA (Thread Major))
+v96_STRICT_fail.bmp: FAIL (Fails: TIP (P7-P6), DIA (Flange 17mm), DIA (Thread Major))

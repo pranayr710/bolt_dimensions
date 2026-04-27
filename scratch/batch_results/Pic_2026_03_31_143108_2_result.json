@@ -1,0 +1,19 @@
+{
+  "timestamp": "2026-04-23T17:03:47.673944",
+  "scene": "Pic_2026_03_31_143108_2",
+  "match_score": 52.47,
+  "raw_score": 52.4669,
+  "detail": {
+    "ssim": 0.7259,
+    "fidelity": 0.7443,
+    "edges": 0.0336,
+    "psnr": 9.45
+  },
+  "geometric": {
+    "angle": 176,
+    "tx": 4897.78328573644,
+    "ty": 2691.119846718716,
+    "inliers": 0
+  },
+  "mapped_dimensions": []
+}
