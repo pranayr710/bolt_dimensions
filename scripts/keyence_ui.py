@@ -87,6 +87,18 @@ def process_analysis(img_path, original_filename, output_root):
     if not results:
         return {"status": "error", "message": "Engine failure"}
 
+    # --- TERMINAL DIMENSIONAL ANALYSIS ---
+    print(f"\n{'='*60}")
+    print(f" LIVE INSPECTION: {original_filename}")
+    print(f"{'='*60}")
+    print(f"{'METRIC':<25} {'NOMINAL':>8} {'ACTUAL':>8} {'DIFF':>8} {'STATUS'}")
+    print(f"{'-'*60}")
+    for d in results['qc_details']:
+        # ANSI colors for terminal
+        col = "\033[92m" if d['status'] == "OK" else "\033[91m"
+        print(f"{d['metric']:<25} {d.get('nominal', 0):>8.3f} {d['actual']:>8.3f} {d.get('diff', 0):>8.3f} {col}{d['status']}\033[0m")
+    print(f"{'='*60}\n")
+
     qc_details = results.get("qc_details", [])
     passed = results.get("passed", False)
     match_score = pattern_result.get('match_score', 0) if pattern_result else 0
