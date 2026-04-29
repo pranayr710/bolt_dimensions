@@ -195,24 +195,98 @@ def fit_line(points: List[Tuple[float, float]]) -> Line:
     
     pts = np.array(points)
     centroid = np.mean(pts, axis=0)
-    # Center the points
-    centered = pts - centroid
+    x_spread = np.max(pts[:, 0]) - np.min(pts[:, 0])
+    y_spread = np.max(pts[:, 1]) - np.min(pts[:, 1])
+    print(f"DEBUG_FIT: x_spread={x_spread:.1f}, y_spread={y_spread:.1f}")
     
-    # SVD for Total Least Squares
-    # The line direction is the first principal component
-    # The line normal (a, b) is the smallest singular vector
-    _, _, vh = np.linalg.svd(centered)
-    a, b = vh[1] # Normal vector (a, b)
+    if y_spread > x_spread: # Vertical Line
+        # Fit X = f(Y) -> x = my + c
+        m, intercept = np.polyfit(pts[:, 1], pts[:, 0], 1)
+        # Convert to ax + by + c = 0 -> 1x - my - intercept = 0
+        a, b, c = 1.0, -m, -intercept
+    else: # Horizontal Line
+        # Fit Y = f(X) -> y = mx + c
+        m, intercept = np.polyfit(pts[:, 0], pts[:, 1], 1)
+        # Convert to ax + by + c = 0 -> -mx + 1y - intercept = 0
+        a, b, c = -m, 1.0, -intercept
+        
+    # Re-normalize for consistency
+    mag = math.sqrt(a**2 + b**2 + 1e-10)
+    return Line(a/mag, b/mag, c/mag)
+
+
+def fit_line_robust(points: List[Tuple[float, float]], iterations: int = 2) -> Line:
+    """
+    Iterative Robust Line Fitting.
+    Filters out noise (dust/burrs) using 2-sigma residual rejection.
+    Essential for Keyence-level stability.
+    """
+    if len(points) < 3:
+        return fit_line(points)
+        
+    current_points = points
+    best_line = None
     
-    # c is found such that ax + by + c = 0 at the centroid
-    c = -(a * centroid[0] + b * centroid[1])
+    for _ in range(iterations):
+        if len(current_points) < 3: break
+        best_line = fit_line(current_points)
+        
+        # Calculate residuals (perpendicular distance)
+        residuals = np.array([best_line.point_distance(p[0], p[1]) for p in current_points])
+        std = np.std(residuals)
+        
+        # Keep points within 2 standard deviations
+        mask = residuals < (2.0 * std + 0.1)
+        current_points = [p for i, p in enumerate(current_points) if mask[i]]
+        
+    return best_line if best_line else Line(0, 1, 0)
+
+
+def caliper_robust(left_points: List[Tuple[float, float]], 
+                   right_points: List[Tuple[float, float]]) -> MeasurementResult:
+    """
+    High-Precision Caliper Tool (Keyence Equivalent).
+    Fits two parallel-constrained lines and measures the orthogonal gap.
+    Handles tilted parts (skew correction) automatically.
+    """
+    if not left_points or not right_points:
+        return MeasurementResult("Caliper", 0.0, status="FAIL")
+
+    # 1. Fit robust lines to both sides (FORCE VERTICAL for Shank/Flange)
+    def fit_vertical(pts):
+        pts = np.array(pts)
+        m, intercept = np.polyfit(pts[:, 1], pts[:, 0], 1)
+        a, b, c = 1.0, -m, -intercept
+        mag = math.sqrt(a**2 + b**2 + 1e-10)
+        return Line(a/mag, b/mag, c/mag)
+
+    l_line = fit_vertical(left_points)
+    r_line = fit_vertical(right_points)
     
-    # Project endpoints for rendering
-    t = pts @ vh[0] # Project to line direction
-    p1 = centroid + t.min() * vh[0]
-    p2 = centroid + t.max() * vh[0]
+    # 2. Keyence Parallel Constraint:
+    def normalize(a, b):
+        mag = math.sqrt(a**2 + b**2 + 1e-10)
+        return a/mag, b/mag
+
+    al, bl = normalize(l_line.a, l_line.b)
+    ar, br = normalize(r_line.a, r_line.b)
     
-    return Line(a, b, c, p1=tuple(p1), p2=tuple(p2))
+    # Unified average normal
+    avg_a, avg_b = normalize(al + ar, bl + br)
+    
+    # 3. Calculate True Perpendicular Distance
+    l_pts = np.array(left_points)
+    lc = np.mean(l_pts, axis=0)
+    c_left = avg_a * lc[0] + avg_b * lc[1]
+    
+    r_pts = np.array(right_points)
+    rc = np.mean(r_pts, axis=0)
+    c_right = avg_a * rc[0] + avg_b * rc[1]
+    
+    gap = abs(c_right - c_left)
+    
+    return MeasurementResult("Caliper", gap, render_type="line", 
+                             details={"points_l": len(left_points), "points_r": len(right_points)})
 
 
 def fit_circle_robust(points: List[Tuple[float, float]], iterations: int = 3) -> Circle:
@@ -324,3 +398,40 @@ def roundness(points: List[Tuple[float, float]]) -> MeasurementResult:
                   for p in points]
     max_dev = max(deviations)
     return MeasurementResult("Roundness", max_dev, unit="mm")
+
+
+# ════════════════════════════════════════════════════════════════════
+#  TAB 6: ANGLE & POINT POSITION
+# ════════════════════════════════════════════════════════════════════
+
+def intersect_ln_ln(l1: Line, l2: Line) -> Tuple[float, float]:
+    """
+    Keyence-Grade Line-Line Intersection.
+    Calculates the sub-pixel (x,y) intersection of two lines.
+    """
+    det = l1.a * l2.b - l1.b * l2.a
+    if abs(det) < 1e-9:
+        return (0.0, 0.0) # Parallel
+    
+    x = (l1.b * l2.c - l2.b * l1.c) / det
+    y = (l2.a * l1.c - l1.a * l2.c) / det
+    return (x, y)
+
+
+def angle_ln_ln(l1: Line, l2: Line) -> MeasurementResult:
+    """
+    Keyence-Grade Angular Measurement.
+    Calculates the absolute angle between two lines in degrees [0, 90].
+    """
+    # Dot product of normal vectors: a1*a2 + b1*b2 = |n1||n2| cos(theta)
+    # Normals from fit_line are already normalized.
+    dot = l1.a * l2.a + l1.b * l2.b
+    dot = max(-1.0, min(1.0, dot))
+    
+    angle_rad = math.acos(dot)
+    angle_deg = math.degrees(angle_rad)
+    
+    if angle_deg > 90:
+        angle_deg = 180 - angle_deg
+        
+    return MeasurementResult("Angle", angle_deg, render_type="angle")

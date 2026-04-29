@@ -18,50 +18,61 @@ class EdgeScanResult:
     right_edge: Optional[EdgePoint] = None
     width_px: float = 0.0
 
-def detect_edges_horizontal(gray, y, threshold=15, roi_x=None, hole_mode=False):
+def detect_edges_horizontal(gray, y_start, y_end, x_start, x_end, threshold=15, direction=None) -> List[Tuple[float, float]]:
+    """
+    Sub-pixel Horizontal Edge Detection (Caliper-Style).
+    Scans a range of Y scanlines within an X-ROI and finds edge peaks.
+    If 'direction' is specified, it only returns the strongest peak of that type:
+    - 'left':  Dark-to-Light transition (falling gradient)
+    - 'right': Light-to-Dark transition (rising gradient)
+    """
     h, w = gray.shape
-    if not (0 <= y < h): return EdgeScanResult(scanline=y)
-    start_x = roi_x[0] if roi_x else 0
-    end_x = roi_x[1] if roi_x else w
-    line = gray[y, start_x:end_x].astype(np.float32)
+    y_start, y_end = max(0, int(y_start)), min(h, int(y_end))
+    x_start, x_end = max(0, int(x_start)), min(w, int(x_end))
+    
+    edge_points = []
     kernel = np.array([-1, -8, 0, 8, 1], dtype=np.float32) / 12.0
-    grad = np.convolve(line, kernel, mode='same')
-    peaks = []
-    for i in range(2, len(grad)-2):
-        if abs(grad[i]) > threshold:
-            if (grad[i] > grad[i-1] and grad[i] > grad[i+1]) or \
-               (grad[i] < grad[i-1] and grad[i] < grad[i+1]):
-                y1, y2, y3 = grad[i-1], grad[i], grad[i+1]
-                denom = (y1 - 2*y2 + y3)
-                if abs(denom) > 1e-6:
-                    offset = 0.5 * (y1 - y3) / denom
-                    precise_x = start_x + i + offset
+    
+    for y in range(y_start, y_end):
+        line = gray[y, x_start:x_end].astype(np.float32)
+        if len(line) < 5: continue
+        grad = np.convolve(line, kernel, mode='same')
+        
+        # Lower threshold to 5 for soft shank edges
+        threshold = 5
+        
+        best_peak = None
+        max_abs_grad = 0
+        
+        for i in range(2, len(grad)-2):
+            if abs(grad[i]) > threshold:
+                # Local extreme (peak) check
+                if (grad[i] > grad[i-1] and grad[i] > grad[i+1]) or \
+                   (grad[i] < grad[i-1] and grad[i] < grad[i+1]):
+                    
                     is_rising = (grad[i] > 0)
-                    if hole_mode:
-                        side = "left" if is_rising else "right"
-                    else:
-                        side = "left" if not is_rising else "right"
-                    peaks.append(EdgePoint(precise_x, y, abs(grad[i]), side))
-    left_edges = [p for p in peaks if p.side == "left"]
-    right_edges = [p for p in peaks if p.side == "right"]
-    result = EdgeScanResult(scanline=y)
-    if left_edges and right_edges:
-        # For a HOLE, we want the LARGEST continuous span of light
-        best_width = -1
-        for l in left_edges:
-            for r in right_edges:
-                width = r.x - l.x
-                if 2 < width < 350:
-                    mid_x = int((l.x + r.x) / 2)
-                    if 0 <= mid_x < w:
-                        if gray[y, mid_x] > 150: # Strict intensity for true light
-                            if width > best_width:
-                                result.left_edge = l
-                                result.right_edge = r
-                                best_width = width
-        if result.left_edge and result.right_edge:
-            result.width_px = result.right_edge.x - result.left_edge.x
-    return result
+                    # Correct mapping: 
+                    # Rising (Dark-to-Light) = RIGHT edge of bolt
+                    # Falling (Light-to-Dark) = LEFT edge of bolt
+                    if direction == "left" and is_rising: continue
+                    if direction == "right" and not is_rising: continue
+                    
+                    y1, y2, y3 = grad[i-1], grad[i], grad[i+1]
+                    denom = (y1 - 2*y2 + y3)
+                    if abs(denom) > 1e-6:
+                        offset = 0.5 * (y1 - y3) / denom
+                        # CORRECT: Add x_start to get GLOBAL coordinates
+                        precise_x = x_start + i + offset
+                        
+                        if abs(grad[i]) > max_abs_grad:
+                            max_abs_grad = abs(grad[i])
+                            best_peak = (precise_x, float(y))
+        
+        if best_peak:
+            # ONLY return the strongest peak in the entire ROI for this scanline
+            edge_points.append(best_peak)
+            
+    return edge_points
 
 def detect_edges_vertical(gray, x, threshold=15, roi_y=None):
     h, w = gray.shape

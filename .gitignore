@@ -1,12 +1,2 @@
 venv/
 __pycache__/
-scripts/output/
-scratch/verify_out/
-*.log
-*.png
-*.jpg
-*.jpeg
-uploads/*.bmp
-uploads/*.png
-uploads/*.jpg
-uploads/*.jpeg
