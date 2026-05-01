@@ -76,4 +76,3 @@ The system stores "Recipes" in `recipe.json`, which contain:
 
 ## 👥 Authors
 - **pranayr710**
-- **DeepMind Antigravity Team**
