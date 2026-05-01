@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Industrial Metrology Console</title>
+    <link rel="stylesheet" href="/static/style.css?v=13">
+</head>
+<body>
+    <div class="header">
+        <h1>⚙ Industrial Metrology Console</h1>
+        <div class="tabs">
+            <button class="tab-btn active" id="tab-teach">1. Master Setup</button>
+            <button class="tab-btn" id="tab-eval">2. Run Inspection</button>
+        </div>
+    </div>
+
+    <div class="main-container">
+        <div class="sidebar">
+            <input type="file" id="file-input" accept="image/*" style="display: none;">
+            <button id="import-btn" class="primary-btn">Import Image</button>
+
+            <!-- TEACH PANEL -->
+            <div id="teach-controls" class="control-panel">
+                <h3>Master Definition</h3>
+
+                <p class="help-text">Step 1: Draw box over a unique bolt feature.</p>
+                <button id="set-anchor-btn" disabled>Set Anchor Pattern</button>
+
+                <hr>
+                <p class="help-text">Step 2: Draw two boxes over the edges to measure.</p>
+                <div class="measurement-types">
+                    <button id="add-length-btn" disabled>+ Length (Y)</button>
+                    <button id="add-diam-btn" disabled>+ Diameter (X)</button>
+                </div>
+                <p class="help-text">Thread Tools (constrained model):</p>
+                <div class="measurement-types">
+                    <button id="add-thread-diam-btn" disabled>+ Thread ⌀</button>
+                    <button id="add-thread-len-btn" disabled>+ Thread L</button>
+                </div>
+                <hr>
+                <p class="help-text">Thread Analysis (single ROI):</p>
+                <div class="measurement-types">
+                    <button id="add-thread-analysis-btn" disabled>+ Thread ⌀+L</button>
+                </div>
+
+                <div id="meas-form" class="measurement-form" style="display:none;">
+                    <div class="input-group">
+                        <label>Nominal (mm):</label>
+                        <input type="number" id="nom-input" step="0.01">
+                    </div>
+                    <div class="input-group">
+                        <label>Tolerance (±mm):</label>
+                        <input type="number" id="tol-input" step="0.01" value="0.1">
+                    </div>
+                    <button id="save-tool-btn" class="primary-btn">Save Tool</button>
+                    <button id="cancel-tool-btn">Cancel</button>
+                </div>
+
+                <div id="thread-form" class="measurement-form" style="display:none;">
+                    <div class="input-group">
+                        <label>Nominal Thread Length (mm):</label>
+                        <input type="number" id="thread-len-input" step="0.01">
+                    </div>
+                    <div class="input-group">
+                        <label>Tolerance (±mm):</label>
+                        <input type="number" id="thread-tol-input" step="0.01" value="0.1">
+                    </div>
+                    <button id="save-thread-btn" class="primary-btn">Save Thread Tool</button>
+                    <button id="cancel-thread-btn">Cancel</button>
+                </div>
+
+                <hr>
+                <button id="clear-btn" class="danger-btn">Clear All Data</button>
+                <div id="recipe-info" class="recipe-info"></div>
+            </div>
+
+            <!-- EVAL PANEL -->
+            <div id="eval-controls" class="control-panel" style="display:none;">
+                <h3>Inspection</h3>
+                <button id="eval-btn" class="primary-btn" disabled>Run Metrology</button>
+                <div id="pose-info" class="pose-info"></div>
+                <div id="results-panel"></div>
+            </div>
+
+            <div id="status-msg" class="status-msg">Welcome. Import an image to begin.</div>
+        </div>
+
+        <div class="viewport">
+            <div id="canvas-container" style="display:none;">
+                <img id="display-img" />
+                <div id="box-anchor" class="sel-box anchor-box" style="display:none;">
+                    <span class="box-label">Anchor</span>
+                    <div class="handle nw"></div><div class="handle ne"></div>
+                    <div class="handle sw"></div><div class="handle se"></div>
+                </div>
+                <div id="box-1" class="sel-box tool-box" style="display:none;">
+                    <span class="box-label">ROI 1</span>
+                    <div class="handle nw"></div><div class="handle ne"></div>
+                    <div class="handle sw"></div><div class="handle se"></div>
+                </div>
+                <div id="box-2" class="sel-box tool-box" style="display:none;">
+                    <span class="box-label">ROI 2</span>
+                    <div class="handle nw"></div><div class="handle ne"></div>
+                    <div class="handle sw"></div><div class="handle se"></div>
+                </div>
+            </div>
+            <img id="result-img" style="display:none;" />
+        </div>
+    </div>
+    <script src="/static/script.js?v=13"></script>
+</body>
+</html>

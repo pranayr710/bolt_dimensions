@@ -1,0 +1,16 @@
+{
+  "TOTAL (P7-P1)": {"nominal": 31.50, "tol_plus": 0.2, "tol_minus": 0.2},
+  "TIP (P7-P6)": {"nominal": 5.00, "tol_plus": 0.15, "tol_minus": 0.15},
+  "SHOULDER (P6-P5)": {"nominal": 2.50, "tol_plus": 0.08, "tol_minus": 0.08},
+  "SHANK (P5-P2)": {"nominal": 12.50, "tol_plus": 0.25, "tol_minus": 0.25},
+  "THREADS (P2-P1)": {"nominal": 7.50, "tol_plus": 0.1, "tol_minus": 0.1},
+  "DIA (Flange 17mm)": {"nominal": 16.925, "tol_plus": 0.075, "tol_minus": 0.075},
+  "DIA (Shank 11.95)": {"nominal": 11.95, "tol_plus": 0.03, "tol_minus": 0.03},
+  "DIA (Thread Major)": {"nominal": 11.85, "tol_plus": 0.12, "tol_minus": 0.12},
+  "DIA (Pin Hole)": {"nominal": 5.15, "tol_plus": 0.10, "tol_minus": 0.10},
+  "DIA (Core Bore)": {"nominal": 3.92, "tol_plus": 0.2, "tol_minus": 0.2},
+  "CL-CL (Pin-Core)": {"nominal": 18.91, "tol_plus": 0.2, "tol_minus": 0.2},
+  "CL-LN (Height)": {"nominal": 18.70, "tol_plus": 0.2, "tol_minus": 0.2},
+  "ROUNDNESS (Pin)": {"nominal": 0.00, "tol_plus": 0.05, "tol_minus": 0.0},
+  "ARC RADIUS (Core)": {"nominal": 1.96, "tol_plus": 0.1, "tol_minus": 0.1}
+}
